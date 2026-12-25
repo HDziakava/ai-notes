@@ -30,5 +30,12 @@ Small notes app: React + Express + SQLite, with AI features (Claude API) and an 
 
 ## Don't
 
-- Don't add dependencies without asking.
+- Don't add dependencies or upgrade a major version without asking. List the package and version in your plan first.
+- Don't edit or stage AI_LOG.md. I write it myself.
 - In `mcp/`, never write to stdout: MCP uses stdio, so logs go to stderr (`console.error`).
+
+## Verification
+
+- Say how you verified a claim (command run + result). Don't infer from docs or metadata when you can run it.
+- When reporting test results, state the Node version you ran on. My terminal must match `.nvmrc`.
+- When a change affects setup, commands or architecture, update README.md in the same commit.

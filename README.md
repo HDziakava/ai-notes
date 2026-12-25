@@ -7,7 +7,7 @@ agentic workflow, a custom MCP server, and LLM features in the product.
 
 ## Requirements
 
-- Node 26 LTS (`nvm use` picks it up from `.nvmrc`)
+- Node 26 (see `.nvmrc`). Run `nvm use` first, before `npm install`, `npm test` or `npm run dev`.
 
 ## Getting started
 
@@ -30,3 +30,9 @@ npm run dev        # server on :3001, client on :5173
 - `server/`: Express REST API
 - `client/`: React + Vite
 - `mcp/`: MCP server (stdio)
+
+## Data
+
+Notes are stored in SQLite at `data/notes.db` (git-ignored), created on first use.
+Set `NOTES_DB_PATH` to use a different file. Schema migrations run automatically
+when the database is opened.

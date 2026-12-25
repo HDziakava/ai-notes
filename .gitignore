@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # TypeScript build-mode declaration output
 dist-types
+
+# Local SQLite database
+data/
