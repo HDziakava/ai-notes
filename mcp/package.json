@@ -1,0 +1,12 @@
+{
+  "name": "@ai-notes/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@ai-notes/core": "*"
+  }
+}
