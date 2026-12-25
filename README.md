@@ -7,7 +7,7 @@ agentic workflow, a custom MCP server, and LLM features in the product.
 
 ## Requirements
 
-- Node 26 LTS (`nvm use` picks it up from `.nvmrc`)
+- Node 26 (see `.nvmrc`). Run `nvm use` first, before `npm install`, `npm test` or `npm run dev`.
 
 ## Getting started
 
