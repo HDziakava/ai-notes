@@ -26,6 +26,7 @@ Small notes app: React + Express + SQLite, with AI features (Claude API) and an 
 
 - For any non-trivial task: propose a short plan first and wait for approval.
 - Keep changes small; one concern per commit.
+- Before choosing versions or new dependencies, check what's current (e.g. `nvm ls-remote --lts`, `npm view <pkg> version`). Don't rely on memory.
 
 ## Don't
 
