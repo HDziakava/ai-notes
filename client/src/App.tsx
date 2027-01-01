@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadError } from './LoadError.tsx';
-import { NoteEditor } from './NoteEditor.tsx';
+import { NoteEditor, type NoteEditorCallbacks } from './NoteEditor.tsx';
 import { NoteList } from './NoteList.tsx';
 import { listNotes, type NoteSummary } from './notes-api.ts';
 import { StoredNote } from './StoredNote.tsx';
@@ -21,6 +21,7 @@ export function App() {
   const [notes, setNotes] = useState<NoteSummary[]>();
   const [listFailed, setListFailed] = useState(false);
   const [openNote, setOpenNote] = useState<OpenNote>();
+  const [unsaved, setUnsaved] = useState(false);
   const lastListRequest = useRef(0);
   const lastKey = useRef(0);
 
@@ -43,18 +44,31 @@ export function App() {
 
   useEffect(refreshList, [refreshList]);
 
+  useEffect(() => {
+    if (!unsaved) return;
+    // Makes the browser show its own warning before the tab closes or reloads.
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
   function retryList() {
     setListFailed(false);
     refreshList();
   }
 
+  function mayLeaveNote() {
+    return !unsaved || window.confirm('This note has unsaved changes. Leave it anyway?');
+  }
+
   function openNew() {
+    if (!mayLeaveNote()) return;
     setOpenNote({ key: ++lastKey.current, startedNew: true, id: undefined });
   }
 
   function openStored(id: number) {
     // Opening the note that is already open would throw away its unsaved text.
-    if (openNote?.id === id) return;
+    if (openNote?.id === id || !mayLeaveNote()) return;
     setOpenNote({ key: ++lastKey.current, startedNew: false, id });
   }
 
@@ -63,15 +77,25 @@ export function App() {
     refreshList();
   }
 
+  function handleDeleted(key: number) {
+    setOpenNote((current) => (current?.key === key ? undefined : current));
+    refreshList();
+  }
+
   function renderEditor() {
     if (!openNote) return <p>Select a note or create a new one.</p>;
 
     const { key, startedNew, id } = openNote;
-    const onSaved = (savedId: number) => handleSaved(key, savedId);
+    const callbacks: NoteEditorCallbacks = {
+      onSaved: (savedId) => handleSaved(key, savedId),
+      onDeleted: () => handleDeleted(key),
+      onMissing: refreshList,
+      onUnsavedChange: setUnsaved,
+    };
     return startedNew || id === undefined ? (
-      <NoteEditor key={key} onSaved={onSaved} onMissing={refreshList} />
+      <NoteEditor key={key} {...callbacks} />
     ) : (
-      <StoredNote key={key} id={id} onSaved={onSaved} onMissing={refreshList} />
+      <StoredNote key={key} id={id} {...callbacks} />
     );
   }
 

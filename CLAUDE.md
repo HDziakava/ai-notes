@@ -5,8 +5,8 @@ A small single-user notes app: create, edit and delete notes, AI actions on a no
 exposes notes to AI agents.
 
 **Status: early.** The server has the notes API (`/api/notes`), stored in SQLite, and
-`GET /api/health`. The client can list, open, create and edit notes. Deleting a note and
-the unsaved-changes warnings in the UI, AI actions and the MCP server don't exist yet.
+`GET /api/health`. The client can list, open, create, edit and delete notes. AI actions
+and the MCP server don't exist yet.
 
 ## Structure
 
@@ -14,7 +14,7 @@ npm workspaces, one root `package.json`. Node 26 (`.nvmrc`).
 
 | Part       | Location  | Stack                     | Status          |
 | ---------- | --------- | ------------------------- | --------------- |
-| Web UI     | `client/` | React, TypeScript, Vite   | no delete yet   |
+| Web UI     | `client/` | React, TypeScript, Vite   | notes UI        |
 | API        | `server/` | Node, Express, TypeScript | notes API       |
 | Storage    | `server/` | SQLite (`node:sqlite`)    | notes table     |
 | MCP server | `mcp/`    | TypeScript, MCP SDK       | planned, step 5 |

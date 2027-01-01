@@ -143,6 +143,9 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 - `client/src/notes-api.ts` makes all client requests. Client tests replace `fetch` with
   `stubNotesApi()` from `client/src/fake-api.ts`, which can fail or hold a chosen request.
 - Clicking the note that is already open does nothing, so its unsaved text is kept.
+- `NoteEditor` reports unsaved text to `App`, which asks before leaving the note or closing the tab.
+  A running save always counts as unsaved.
+- Loading a note waits for a running save or delete of it, so coming back can't show old text.
 - Confirmations use the browser's built-in `confirm` dialog.
 - Styling is plain CSS, with no UI library.
 
@@ -154,7 +157,7 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
       Needs: 1. Criteria: 1 to 8.
 - [x] **3. UI: list and editor.** List, open, create and edit, including the load and save errors,
       with tests. Needs: 2. Criteria: 9 (except delete), 10, 13, 14, 15 (except delete), 16.
-- [ ] **4. UI: delete and unsaved changes.** Both confirmations, the delete errors and the browser's
+- [x] **4. UI: delete and unsaved changes.** Both confirmations, the delete errors and the browser's
       warning on closing the tab, with tests. Needs: 3. Criteria: 9 (delete), 11, 12, 14,
       15 (delete).
 - [x] **5. Reviewer agent.** A read-only code reviewer in `.claude/agents/`, tried out on an existing

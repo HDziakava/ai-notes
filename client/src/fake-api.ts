@@ -1,6 +1,16 @@
 import { vi } from 'vitest';
 import type { Note, NoteText } from './notes-api.ts';
 
+const heldResponses = new Set<(response: Response) => void>();
+
+/** Undoes `stubNotesApi`. Ends held requests, which could otherwise block loads in later tests. */
+export async function resetNotesApi() {
+  for (const resolve of heldResponses) resolve(new Response(null, { status: 503 }));
+  heldResponses.clear();
+  await new Promise((done) => setTimeout(done));
+  vi.unstubAllGlobals();
+}
+
 /**
  * Replaces `fetch` with an in-memory notes API for tests. Requests are named like "PUT /api/notes/1".
  * It ignores abort signals, so tests also cover responses that arrive after an abort.
@@ -31,6 +41,10 @@ export function stubNotesApi(...initialNotes: NoteText[]) {
     if (!note) return Response.json({ error: 'Not found (fake API)' }, { status: 404 });
     if (method === 'GET') return Response.json(note);
     if (method === 'PUT') return Response.json(write(note.id, body as NoteText));
+    if (method === 'DELETE') {
+      notes.delete(note.id);
+      return new Response(null, { status: 204 });
+    }
     throw new Error(`The fake API doesn't support ${method} ${path}`);
   }
 
@@ -62,6 +76,7 @@ export function stubNotesApi(...initialNotes: NoteText[]) {
     holdNext(request: string) {
       const { promise, resolve } = Promise.withResolvers<Response>();
       overrideNext(request, () => promise);
+      heldResponses.add(resolve);
       return resolve;
     },
   };

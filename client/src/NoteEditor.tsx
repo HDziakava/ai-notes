@@ -1,6 +1,7 @@
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import {
   createNote,
+  deleteNote,
   isNotFound,
   ResponseError,
   updateNote,
@@ -8,15 +9,28 @@ import {
   type NoteText,
 } from './notes-api.ts';
 
-interface NoteEditorProps {
-  /** The stored note, or undefined for a new one. Only read when the editor is first shown. */
-  note?: Note;
-  /** Called after a successful save, even if the user has left this note by then. */
+/** `onSaved`, `onDeleted` and `onMissing` are called even if the user has left the note by then. */
+export interface NoteEditorCallbacks {
   onSaved: (id: number) => void;
+  onDeleted: () => void;
+  /** Called when the note turns out to be deleted elsewhere. Must be stable. */
   onMissing: () => void;
+  /** Called with false when the editor closes. Must be stable. */
+  onUnsavedChange: (unsaved: boolean) => void;
 }
 
-export function NoteEditor({ note, onSaved, onMissing }: NoteEditorProps) {
+interface NoteEditorProps extends NoteEditorCallbacks {
+  /** The stored note, or undefined for a new one. Only read when the editor is first shown. */
+  note?: Note;
+}
+
+export function NoteEditor({
+  note,
+  onSaved,
+  onDeleted,
+  onMissing,
+  onUnsavedChange,
+}: NoteEditorProps) {
   const [id, setId] = useState(note?.id);
   const [savedText, setSavedText] = useState<NoteText>({
     title: note?.title ?? '',
@@ -25,10 +39,18 @@ export function NoteEditor({ note, onSaved, onMissing }: NoteEditorProps) {
   const [title, setTitle] = useState(savedText.title);
   const [body, setBody] = useState(savedText.body);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string>();
 
   const changed = title !== savedText.title || body !== savedText.body;
   const blank = title.trim() === '' && body.trim() === '';
+  // During a save, even text typed back to the last saved version is about to differ from it.
+  const unsaved = changed || saving;
+
+  useEffect(() => {
+    onUnsavedChange(unsaved);
+    return () => onUnsavedChange(false);
+  }, [unsaved, onUnsavedChange]);
 
   async function save() {
     const text = { title, body };
@@ -41,11 +63,29 @@ export function NoteEditor({ note, onSaved, onMissing }: NoteEditorProps) {
       setSavedText(text);
       onSaved(saved.id);
     } catch (error) {
-      setError(saveErrorMessage(error));
+      setError(errorMessage(error, 'Could not save the note. Please try again.'));
       if (isNotFound(error)) onMissing();
     } finally {
       setSaving(false);
     }
+  }
+
+  async function confirmAndDelete(id: number) {
+    if (!window.confirm('Delete this note permanently?')) return;
+
+    setDeleting(true);
+    setError(undefined);
+    try {
+      await deleteNote(id);
+    } catch (error) {
+      // A note that is already gone counts as deleted.
+      if (!isNotFound(error)) {
+        setError(errorMessage(error, 'Could not delete the note. Please try again.'));
+        setDeleting(false);
+        return;
+      }
+    }
+    onDeleted();
   }
 
   function handleSubmit(event: SubmitEvent) {
@@ -66,17 +106,26 @@ export function NoteEditor({ note, onSaved, onMissing }: NoteEditorProps) {
       <label htmlFor="note-body">Body</label>
       <textarea id="note-body" value={body} onChange={(event) => setBody(event.target.value)} />
       {error !== undefined && <p role="alert">{error}</p>}
-      <div>
-        <button type="submit" disabled={!changed || blank || saving}>
+      <div className="note-actions">
+        <button type="submit" disabled={!changed || blank || saving || deleting}>
           Save
         </button>
+        {id !== undefined && (
+          <button
+            type="button"
+            disabled={saving || deleting}
+            onClick={() => void confirmAndDelete(id)}
+          >
+            Delete
+          </button>
+        )}
       </div>
     </form>
   );
 }
 
-function saveErrorMessage(error: unknown): string {
+function errorMessage(error: unknown, fallback: string): string {
   if (isNotFound(error)) return 'This note no longer exists.';
   const serverMessage = error instanceof ResponseError ? error.serverMessage : undefined;
-  return serverMessage ?? 'Could not save the note. Please try again.';
+  return serverMessage ?? fallback;
 }

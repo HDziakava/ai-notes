@@ -115,6 +115,11 @@ textarea {
   margin: 0;
 }
 
+.note-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
 @media (max-width: 40rem) {
   .app {
     grid-template: auto minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr);

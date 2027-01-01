@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 import { LoadError } from './LoadError.tsx';
-import { NoteEditor } from './NoteEditor.tsx';
+import { NoteEditor, type NoteEditorCallbacks } from './NoteEditor.tsx';
 import { getNote, isNotFound, type Note } from './notes-api.ts';
 
-interface StoredNoteProps {
+interface StoredNoteProps extends NoteEditorCallbacks {
   id: number;
-  onSaved: (id: number) => void;
-  /** Called when the note turns out to be deleted. Must be stable, or the note loads again. */
-  onMissing: () => void;
 }
 
 type LoadState = { status: 'loading' | 'failed' | 'missing' } | { status: 'loaded'; note: Note };
 
 /** Loads a note, then shows it in the editor. */
-export function StoredNote({ id, onSaved, onMissing }: StoredNoteProps) {
+export function StoredNote({ id, ...callbacks }: StoredNoteProps) {
+  const { onMissing } = callbacks;
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -48,6 +46,6 @@ export function StoredNote({ id, onSaved, onMissing }: StoredNoteProps) {
     case 'missing':
       return <p role="alert">This note no longer exists.</p>;
     case 'loaded':
-      return <NoteEditor note={load.note} onSaved={onSaved} onMissing={onMissing} />;
+      return <NoteEditor note={load.note} {...callbacks} />;
   }
 }

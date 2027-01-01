@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { App } from './App.tsx';
-import { stubNotesApi } from './fake-api.ts';
+import { resetNotesApi, stubNotesApi } from './fake-api.ts';
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
-  vi.unstubAllGlobals();
+  await resetNotesApi();
 });
 
 const list = () => screen.getByRole('navigation', { name: 'Notes' });
@@ -14,6 +14,16 @@ const titleField = () => screen.getByRole<HTMLInputElement>('textbox', { name: '
 const bodyField = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Body' });
 const click = (name: string) => fireEvent.click(button(name));
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+
+/** Answers every confirmation from now on, and records them. */
+function answerConfirmations(answer: boolean) {
+  const confirm = vi.fn<(message: string) => boolean>(() => answer);
+  vi.stubGlobal('confirm', confirm);
+  return confirm;
+}
+
+const LEAVE = 'This note has unsaved changes. Leave it anyway?';
+const DELETE = 'Delete this note permanently?';
 
 const listedTitles = () =>
   within(list())
@@ -131,6 +141,7 @@ test('clicking the open note keeps its unsaved text', async () => {
 
 test('Save is disabled when nothing has changed or both fields are blank', async () => {
   stubNotesApi({ title: 'note', body: 'text' });
+  answerConfirmations(true);
   render(<App />);
 
   await open('note');
@@ -145,6 +156,7 @@ test('Save is disabled when nothing has changed or both fields are blank', async
   expect(button('Save').disabled).toBe(true);
 
   click('New note');
+  expect(titleField().value).toBe('');
   expect(button('Save').disabled).toBe(true);
   type(titleField(), ' ');
   expect(button('Save').disabled).toBe(true);
@@ -306,6 +318,7 @@ test.each([
   ['failed', () => Response.json({ error: 'late error' }, { status: 500 })],
 ])('a late %s save response does not change the note now open', async (_name, response) => {
   const api = stubNotesApi({ title: 'left', body: '' }, { title: 'open', body: '' });
+  answerConfirmations(true);
   render(<App />);
   await open('left');
   const respond = api.holdNext('PUT /api/notes/1');
@@ -325,6 +338,7 @@ test.each([
 
 test('a late first save does not turn another new note into the saved one', async () => {
   const api = stubNotesApi();
+  answerConfirmations(true);
   render(<App />);
   const respond = api.holdNext('POST /api/notes');
   click('New note');
@@ -356,4 +370,226 @@ test('an older list response does not replace a newer one', async () => {
   await deliver(respond, Response.json([]));
 
   expect(listedTitles()).toEqual(['new']);
+});
+
+test('deletes a note after one confirmation, even with unsaved changes', async () => {
+  const api = stubNotesApi({ title: 'kept', body: '' }, { title: 'deleted', body: '' });
+  const confirm = answerConfirmations(true);
+  render(<App />);
+  await open('deleted');
+  type(bodyField(), 'unsaved');
+
+  click('Delete');
+
+  expect(await screen.findByText('Select a note or create a new one.')).toBeTruthy();
+  await waitFor(() => expect(listedTitles()).toEqual(['kept']));
+  expect([...api.notes.keys()]).toEqual([1]);
+  expect(confirm.mock.calls).toEqual([[DELETE]]);
+
+  // The deleted text no longer counts as unsaved.
+  await open('kept');
+  expect(confirm).toHaveBeenCalledOnce();
+});
+
+test('cancelling a delete keeps the note and its text', async () => {
+  const api = stubNotesApi({ title: 'note', body: '' });
+  const confirm = answerConfirmations(false);
+  render(<App />);
+  await open('note');
+  type(bodyField(), 'unsaved');
+
+  click('Delete');
+
+  expect(confirm.mock.calls).toEqual([[DELETE]]);
+  expect(bodyField().value).toBe('unsaved');
+  expect(button('Save').disabled).toBe(false);
+  expect(api.requests).not.toContain('DELETE /api/notes/1');
+});
+
+test('a new note can be deleted only once it has been saved', async () => {
+  const api = stubNotesApi();
+  answerConfirmations(true);
+  render(<App />);
+  click('New note');
+  type(titleField(), 'new');
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  click('Save');
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+
+  expect(await screen.findByText('No notes yet.')).toBeTruthy();
+  expect(api.notes.size).toBe(0);
+});
+
+test('Delete is disabled during a save', async () => {
+  const api = stubNotesApi({ title: 'note', body: '' });
+  render(<App />);
+  await open('note');
+  const respond = api.holdNext('PUT /api/notes/1');
+  type(bodyField(), 'sent');
+
+  click('Save');
+  expect(button('Delete').disabled).toBe(true);
+  await deliver(respond, Response.json(storedNote(1, 'note', 'sent')));
+
+  expect(button('Delete').disabled).toBe(false);
+});
+
+test.each([
+  [
+    'the message from the server',
+    Response.json({ error: 'Something went wrong on the server' }, { status: 500 }),
+    'Something went wrong on the server',
+  ],
+  [
+    'a general message when the server sends none',
+    new Response('<html>', { status: 502 }),
+    'Could not delete the note. Please try again.',
+  ],
+])(
+  'Save and Delete are disabled during a delete, and a failed one shows %s',
+  async (_name, response, message) => {
+    const api = stubNotesApi({ title: 'note', body: '' });
+    answerConfirmations(true);
+    render(<App />);
+    await open('note');
+    type(bodyField(), 'unsaved');
+    const respond = api.holdNext('DELETE /api/notes/1');
+
+    click('Delete');
+    expect(button('Save').disabled).toBe(true);
+    expect(button('Delete').disabled).toBe(true);
+    await deliver(respond, response);
+
+    expect(screen.getByRole('alert').textContent).toBe(message);
+    expect(bodyField().value).toBe('unsaved');
+    expect(listedTitles()).toEqual(['note']);
+    expect(button('Save').disabled).toBe(false);
+
+    click('Delete');
+    expect(await screen.findByText('No notes yet.')).toBeTruthy();
+  },
+);
+
+test('deleting a note deleted elsewhere looks like a successful delete', async () => {
+  const api = stubNotesApi({ title: 'note', body: '' });
+  answerConfirmations(true);
+  render(<App />);
+  await open('note');
+  api.notes.clear();
+
+  click('Delete');
+
+  expect(await screen.findByText('No notes yet.')).toBeTruthy();
+  expect(screen.getByText('Select a note or create a new one.')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a late delete response does not close the note now open', async () => {
+  const api = stubNotesApi({ title: 'deleted', body: '' }, { title: 'open', body: '' });
+  answerConfirmations(true);
+  render(<App />);
+  await open('deleted');
+  const respond = api.holdNext('DELETE /api/notes/1');
+  click('Delete');
+  await open('open');
+  api.notes.delete(1);
+
+  await deliver(respond, new Response(null, { status: 204 }));
+
+  expect(titleField().value).toBe('open');
+  expect(listedTitles()).toEqual(['open']);
+});
+
+test.each([
+  ['opening another note', async () => void fireEvent.click(await noteButton('other')), 'other'],
+  ['starting a new note', () => Promise.resolve(click('New note')), ''],
+])('%s with unsaved changes asks for confirmation', async (_name, leave, nextTitle) => {
+  stubNotesApi({ title: 'note', body: '' }, { title: 'other', body: '' });
+  render(<App />);
+  await open('note');
+  type(bodyField(), 'unsaved');
+
+  const cancel = answerConfirmations(false);
+  await leave();
+  expect(cancel.mock.calls).toEqual([[LEAVE]]);
+  expect(titleField().value).toBe('note');
+  expect(bodyField().value).toBe('unsaved');
+
+  const accept = answerConfirmations(true);
+  await leave();
+  expect(accept.mock.calls).toEqual([[LEAVE]]);
+  await waitFor(() => expect(titleField().value).toBe(nextTitle));
+  expect(bodyField().value).toBe('');
+});
+
+test('leaving without unsaved changes does not ask', async () => {
+  stubNotesApi({ title: 'note', body: '' }, { title: 'other', body: '' });
+  const confirm = answerConfirmations(false);
+  render(<App />);
+
+  click('New note');
+  await open('note');
+  type(bodyField(), 'saved');
+  click('Save');
+  await waitFor(() => expect(listedTitles()).toEqual(['note', 'other']));
+  await open('other');
+
+  expect(confirm).not.toHaveBeenCalled();
+});
+
+test('leaving during a save asks, even if the text is back to its last saved version', async () => {
+  const api = stubNotesApi({ title: 'note', body: 'old' });
+  const confirm = answerConfirmations(false);
+  render(<App />);
+  await open('note');
+  const respond = api.holdNext('PUT /api/notes/1');
+  type(bodyField(), 'sent');
+  click('Save');
+
+  click('New note');
+  expect(confirm).toHaveBeenCalledTimes(1);
+  type(bodyField(), 'old');
+  click('New note');
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(bodyField().value).toBe('old');
+
+  await deliver(respond, Response.json(storedNote(1, 'note', 'sent')));
+  expect(button('Save').disabled).toBe(false);
+});
+
+test('closing the tab triggers the browser warning only with unsaved changes', async () => {
+  stubNotesApi({ title: 'note', body: '' });
+  answerConfirmations(true);
+  render(<App />);
+  const warns = () => !fireEvent(window, new Event('beforeunload', { cancelable: true }));
+
+  await open('note');
+  expect(warns()).toBe(false);
+  type(bodyField(), 'unsaved');
+  expect(warns()).toBe(true);
+  click('New note');
+  expect(warns()).toBe(false);
+});
+
+test.each([
+  ['finishes', () => Response.json(storedNote(1, 'note', 'sent'))],
+  ['fails', () => new Response(null, { status: 502 })],
+])('reopening a note waits until a running save of it %s', async (_name, response) => {
+  const api = stubNotesApi({ title: 'note', body: 'old' });
+  answerConfirmations(true);
+  render(<App />);
+  await open('note');
+  const respond = api.holdNext('PUT /api/notes/1');
+  type(bodyField(), 'sent');
+  click('Save');
+  click('New note');
+
+  fireEvent.click(await noteButton('note'));
+  expect(screen.getByText('Loading note…')).toBeTruthy();
+  expect(api.requests.filter((request) => request === 'GET /api/notes/1')).toHaveLength(1);
+  api.notes.set(1, storedNote(1, 'note', 'current'));
+  await deliver(respond, response());
+
+  expect(bodyField().value).toBe('current');
 });
