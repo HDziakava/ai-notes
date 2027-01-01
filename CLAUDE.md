@@ -55,6 +55,28 @@ Out of scope: auth, multi-user support, real-time collaboration.
 - If you aren't sure about something in this project, say so instead of guessing.
 - When a change makes this file wrong, fix this file in the same change.
 
+## Specs and tasks
+
+Larger features have a spec in `docs/specs/`. Its `Status` line is one of:
+
+- `draft`: under discussion. Don't implement it.
+- `approved`: the user agreed to it. Only the user's explicit yes moves a spec here.
+- `done`: built, and every acceptance criterion checked.
+- `replaced by 00X`: a later spec changed this behavior.
+
+Each spec lists its tasks, so that any session can pick one up from the file alone:
+
+- Read the whole spec first. If it is still a `draft`, or a task listed under "Needs" isn't
+  ticked, say so and stop.
+- Do only the requested task. Include its tests and leave `npm run check` passing.
+- Tick the task in the same change as its code, and only once its criteria are verified.
+- Write decisions that later tasks depend on into the spec's implementation notes. If the
+  agreed behavior or criteria need to change, ask first.
+
+A `done` spec is a record, not a description of the app today. If it disagrees with the code
+and tests, they win. Larger changes get a new spec instead of edits to an old one.
+
 ## More
 
 - [docs/roadmap.md](docs/roadmap.md): what comes next, and what is deliberately deferred
+- [docs/specs/](docs/specs/): one spec per larger feature
