@@ -4,9 +4,9 @@ A small single-user notes app: create, edit and delete notes, AI actions on a no
 (summarize, improve writing) streamed from the Claude API, and an MCP server that
 exposes notes to AI agents.
 
-**Status: early.** The server has one endpoint (`GET /api/health`) and the client shows
-whether it can reach it. Notes storage exists (`server/src/notes-store.ts`), but nothing
-uses it yet. The notes API and UI, AI actions and the MCP server don't exist yet.
+**Status: early.** The server has the notes API (`/api/notes`), stored in SQLite, and
+`GET /api/health`. The client only shows whether it can reach the server. The notes UI,
+AI actions and the MCP server don't exist yet.
 
 ## Structure
 
@@ -15,8 +15,8 @@ npm workspaces, one root `package.json`. Node 26 (`.nvmrc`).
 | Part       | Location  | Stack                     | Status          |
 | ---------- | --------- | ------------------------- | --------------- |
 | Web UI     | `client/` | React, TypeScript, Vite   | scaffold        |
-| API        | `server/` | Node, Express, TypeScript | scaffold        |
-| Storage    | `server/` | SQLite (`node:sqlite`)    | module only     |
+| API        | `server/` | Node, Express, TypeScript | notes API       |
+| Storage    | `server/` | SQLite (`node:sqlite`)    | notes table     |
 | MCP server | `mcp/`    | TypeScript, MCP SDK       | planned, step 5 |
 
 Out of scope: auth, multi-user support, real-time collaboration.

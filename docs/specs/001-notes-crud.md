@@ -132,6 +132,10 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 - `openDatabase(path)` in the store creates the file, its directory and the table. The other store
   functions take the open database first. For an unknown id, `getNote` and `updateNote` return
   `undefined` and `deleteNote` returns `false`. The store doesn't validate; the routes do.
+- Routes throw `ApiError(status, message)` from `server/src/api-error.ts`, and `handleError` turns
+  every error into `{ "error": "<message>" }`. The messages are written for the user to read.
+- HTTP tests start the app with `startTestServer(db)` from `server/src/test-server.ts`.
+- Ids are positive whole numbers. Anything else, such as `0` or `abc`, is malformed and returns 400.
 - Tests that compare timestamps control the clock, since two writes can land in the same
   millisecond.
 - Confirmations use the browser's built-in `confirm` dialog.
@@ -141,7 +145,7 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 
 - [x] **1. Storage.** Notes table and data-access module, with tests.
       Needs: nothing. Criteria: the storage side of 1 to 4, 7 and 8.
-- [ ] **2. API.** The five routes, validation and error responses, with tests over HTTP.
+- [x] **2. API.** The five routes, validation and error responses, with tests over HTTP.
       Needs: 1. Criteria: 1 to 8.
 - [ ] **3. UI: list and editor.** List, open, create and edit, including the load and save errors,
       with tests. Needs: 2. Criteria: 9 (except delete), 10, 13, 14, 15 (except delete), 16.
