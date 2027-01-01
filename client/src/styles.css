@@ -23,6 +23,7 @@ textarea {
 }
 
 [role='alert'] {
+  overflow-wrap: anywhere;
   color: var(--error);
 }
 

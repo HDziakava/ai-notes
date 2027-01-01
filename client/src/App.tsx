@@ -22,8 +22,8 @@ export function App() {
   const [listFailed, setListFailed] = useState(false);
   const [openNote, setOpenNote] = useState<OpenNote>();
   const [unsaved, setUnsaved] = useState(false);
-  /** The title of a note that the user left before deleting it failed. */
-  const [undeletedTitle, setUndeletedTitle] = useState<string>();
+  /** Notes that the user left before deleting them failed. */
+  const [undeleted, setUndeleted] = useState<{ id: number; title: string }[]>([]);
   const lastListRequest = useRef(0);
   const lastKey = useRef(0);
 
@@ -65,14 +65,14 @@ export function App() {
 
   function openNew() {
     if (!mayLeaveNote()) return;
-    setUndeletedTitle(undefined);
+    setUndeleted([]);
     setOpenNote({ key: ++lastKey.current, startedNew: true, id: undefined });
   }
 
   function openStored(id: number) {
     // Opening the note that is already open would throw away its unsaved text.
     if (openNote?.id === id || !mayLeaveNote()) return;
-    setUndeletedTitle(undefined);
+    setUndeleted([]);
     setOpenNote({ key: ++lastKey.current, startedNew: false, id });
   }
 
@@ -92,8 +92,9 @@ export function App() {
     const { key, startedNew, id } = openNote;
     const callbacks: NoteEditorCallbacks = {
       onSaved: (savedId) => handleSaved(key, savedId),
+      onDeleteStarted: (id) => setUndeleted((notes) => notes.filter((note) => note.id !== id)),
       onDeleted: () => handleDeleted(key),
-      onDeleteFailedAfterLeaving: setUndeletedTitle,
+      onDeleteFailedAfterLeaving: (id, title) => setUndeleted((notes) => [...notes, { id, title }]),
       onMissing: refreshList,
       onUnsavedChange: setUnsaved,
     };
@@ -123,9 +124,11 @@ export function App() {
         )}
       </nav>
       <main>
-        {undeletedTitle !== undefined && (
-          <p role="alert">Could not delete "{undeletedTitle}". Please try again.</p>
-        )}
+        {undeleted.map(({ id, title }) => (
+          <p key={id} role="alert">
+            Could not delete "{title}". Please try again.
+          </p>
+        ))}
         {renderEditor()}
       </main>
     </div>

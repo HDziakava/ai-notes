@@ -9,7 +9,7 @@ something real for it to act on, not before.
 2. **Scaffold and checks** (done): workspaces, a minimal client and server, and one
    `npm run check` command covering types, lint, formatting and tests. Run it in CI.
    Add project permissions in `.claude/settings.json`.
-3. **Notes CRUD**: build [spec 001](specs/001-notes-crud.md). Its format became the `write-spec`
+3. **Notes CRUD** (done): [spec 001](specs/001-notes-crud.md). Its format became the `write-spec`
    skill, and the `review-pr` skill and `reviewer` agent check the result.
 4. **Browser verification**: a Playwright test of the main notes flow.
 5. **MCP server**: `search_notes`, `get_note`, `create_note`.

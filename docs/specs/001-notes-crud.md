@@ -1,6 +1,6 @@
 # 001: Create, edit and delete notes
 
-Status: approved
+Status: done
 
 ## Problem
 
@@ -30,7 +30,7 @@ but refreshing the list fails, the save still counts, and the list shows its own
 
 **Late responses.** A response for a note the user has left, whether from loading or saving, never
 changes the note now open. If deleting a note fails after the user has left it, a message names that
-note and stays until another note is opened or started.
+note. It stays until the user opens or starts another note, or tries that delete again.
 
 **Unsaved changes.** Opening another note or starting a new one with unsaved changes asks for
 confirmation first. Closing or reloading the tab triggers the browser's own warning.
@@ -135,6 +135,8 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
   `undefined` and `deleteNote` returns `false`. The store doesn't validate; the routes do.
 - Routes throw `ApiError(status, message)` from `server/src/api-error.ts`, and `handleError` turns
   every error into `{ "error": "<message>" }`. The messages are written for the user to read.
+- Accepted limit: an address or method that no route handles, such as `GET /api/unknown`, still gets
+  Express's HTML 404. The client never makes such a request.
 - HTTP tests start the app with `startTestServer(db)` from `server/src/test-server.ts`.
 - Ids are positive whole numbers. Anything else, such as `0` or `abc`, is malformed and returns 400.
 - Tests that compare timestamps control the clock, since two writes can land in the same
@@ -163,7 +165,7 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
       15 (delete).
 - [x] **5. Reviewer agent.** A read-only code reviewer in `.claude/agents/`, tried out on an existing
       change. Needs: nothing.
-- [ ] **6. Final check.** Run the full flow in the browser, including by keyboard. Have the reviewer
+- [x] **6. Final check.** Run the full flow in the browser, including by keyboard. Have the reviewer
       agent check the whole feature against all 16 criteria, and fix what it finds. Update
       `CLAUDE.md` and the roadmap, and set the status to `done`. Needs: 1 to 5.
 

@@ -13,9 +13,11 @@ import {
 /** `onSaved`, `onDeleted` and `onMissing` are called even if the user has left the note by then. */
 export interface NoteEditorCallbacks {
   onSaved: (id: number) => void;
+  /** Called once the user has confirmed, so that an earlier failure for this note can be cleared. */
+  onDeleteStarted: (id: number) => void;
   onDeleted: () => void;
   /** Called only if the user has left the note, since the editor can't show the failure then. */
-  onDeleteFailedAfterLeaving: (title: string) => void;
+  onDeleteFailedAfterLeaving: (id: number, title: string) => void;
   /** Called when the note turns out to be deleted elsewhere. Must be stable. */
   onMissing: () => void;
   /** Called with false when the editor closes. Must be stable. */
@@ -30,6 +32,7 @@ interface NoteEditorProps extends NoteEditorCallbacks {
 export function NoteEditor({
   note,
   onSaved,
+  onDeleteStarted,
   onDeleted,
   onDeleteFailedAfterLeaving,
   onMissing,
@@ -86,6 +89,7 @@ export function NoteEditor({
     if (!window.confirm('Delete this note permanently?')) return;
 
     setDeleting(true);
+    onDeleteStarted(id);
     setError(undefined);
     try {
       await deleteNote(id);
@@ -93,7 +97,7 @@ export function NoteEditor({
       // A note that is already gone counts as deleted.
       if (!isNotFound(error)) {
         if (!isOpen.current) {
-          onDeleteFailedAfterLeaving(displayTitle(savedText.title));
+          onDeleteFailedAfterLeaving(id, displayTitle(savedText.title));
           return;
         }
         setError(errorMessage(error, 'Could not delete the note. Please try again.'));

@@ -537,6 +537,63 @@ test.each([
 );
 
 test.each([
+  ['succeeds', new Response(null, { status: 204 }), []],
+  [
+    'fails again',
+    new Response(null, { status: 500 }),
+    ['Could not delete the note. Please try again.'],
+  ],
+])('the message about a failed delete goes away if a retry %s', async (_name, response, alerts) => {
+  const api = stubNotesApi({ title: 'deleted', body: '' }, { title: 'open', body: '' });
+  answerConfirmations(true);
+  render(<App />);
+  await open('deleted');
+  const failFirst = api.holdNext('DELETE /api/notes/1');
+  click('Delete');
+  await open('open');
+  // Going back before the delete has failed, so that opening the note can't clear the message.
+  fireEvent.click(await noteButton('deleted'));
+  await deliver(failFirst, new Response(null, { status: 500 }));
+  await waitFor(() => expect(titleField().value).toBe('deleted'));
+  expect(screen.getByRole('alert').textContent).toContain('"deleted"');
+
+  const answerRetry = api.holdNext('DELETE /api/notes/1');
+  click('Delete');
+  expect(screen.queryByRole('alert')).toBeNull();
+  await deliver(answerRetry, response);
+
+  expect(screen.queryAllByRole('alert').map((alert) => alert.textContent)).toEqual(alerts);
+});
+
+test('names every note whose delete failed after leaving it, until a note is opened', async () => {
+  const api = stubNotesApi(
+    { title: 'first', body: '' },
+    { title: 'second', body: '' },
+    { title: 'open', body: '' },
+  );
+  answerConfirmations(true);
+  render(<App />);
+  await open('first');
+  const failFirst = api.holdNext('DELETE /api/notes/1');
+  click('Delete');
+  await open('second');
+  const failSecond = api.holdNext('DELETE /api/notes/2');
+  click('Delete');
+  await open('open');
+
+  await deliver(failFirst, new Response(null, { status: 500 }));
+  await deliver(failSecond, new Response(null, { status: 500 }));
+
+  expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+    'Could not delete "first". Please try again.',
+    'Could not delete "second". Please try again.',
+  ]);
+
+  await open('first');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test.each([
   ['opening another note', async () => void fireEvent.click(await noteButton('other')), 'other'],
   ['starting a new note', () => Promise.resolve(click('New note')), ''],
 ])('%s with unsaved changes asks for confirmation', async (_name, leave, nextTitle) => {
