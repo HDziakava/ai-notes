@@ -12,7 +12,8 @@ something real for it to act on, not before.
 3. **Notes CRUD** (done): [spec 001](specs/001-notes-crud.md). Its format became the `write-spec`
    skill, and the `review-pr` skill and `reviewer` agent check the result.
 4. **Browser verification**: a Playwright test of the main notes flow.
-5. **MCP server**: `search_notes`, `get_note`, `create_note`.
+5. **MCP server** (done): [spec 002](specs/002-mcp-server.md). `search_notes`, `get_note`,
+   `create_note`.
 6. **AI actions**: streaming summarize and improve writing.
 
 ## Deferred until there is a reason

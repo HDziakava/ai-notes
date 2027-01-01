@@ -1,6 +1,6 @@
 # 002: MCP server
 
-Status: approved
+Status: done
 
 ## Problem
 
@@ -144,7 +144,7 @@ makes a new one.
 - [x] **2. MCP server.** The `mcp/` workspace, the three tools, their errors and `.mcp.json`, with
       tests. Add the setup and the notice about AI providers to the README, and the workspace and
       its boundary to `CLAUDE.md`. Needs: 1. Criteria: 5 to 9.
-- [ ] **3. Final check.** Use all three tools from Claude Code on the real app, run `/review-pr`
+- [x] **3. Final check.** Use all three tools from Claude Code on the real app, run `/review-pr`
       against all criteria, fix what it finds, update `CLAUDE.md` and the roadmap, and set the status
       to `done`. Needs: 1 and 2. Criteria: 10.
 
