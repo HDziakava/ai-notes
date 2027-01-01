@@ -9,8 +9,8 @@ something real for it to act on, not before.
 2. **Scaffold and checks** (done): workspaces, a minimal client and server, and one
    `npm run check` command covering types, lint, formatting and tests. Run it in CI.
    Add project permissions in `.claude/settings.json`.
-3. **Notes CRUD**: write the first feature spec, and keep its shape as the template.
-   Add a read-only code reviewer agent and use it on this change.
+3. **Notes CRUD**: build [spec 001](specs/001-notes-crud.md). Its format became the `write-spec`
+   skill, and the `review-pr` skill and `reviewer` agent check the result.
 4. **Browser verification**: a Playwright test of the main notes flow.
 5. **MCP server**: `search_notes`, `get_note`, `create_note`.
 6. **AI actions**: streaming summarize and improve writing.
@@ -19,7 +19,7 @@ something real for it to act on, not before.
 
 | Practice                             | Add it when                                             |
 | ------------------------------------ | ------------------------------------------------------- |
-| Skills                               | The same workflow has been done by hand twice           |
+| More skills                          | The same workflow has been done by hand twice           |
 | QA or security agent                 | The reviewer repeatedly misses that kind of problem     |
 | Decision records (ADRs)              | A choice has real alternatives and is costly to reverse |
 | Architecture docs                    | The code no longer fits the summary in `CLAUDE.md`      |

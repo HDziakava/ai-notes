@@ -57,7 +57,8 @@ Out of scope: auth, multi-user support, real-time collaboration.
 
 ## Specs and tasks
 
-Larger features have a spec in `docs/specs/`. Its `Status` line is one of:
+Larger features have a spec in `docs/specs/`. Write one with `/write-spec`, and review finished
+work with `/review-pr`, which runs the read-only `reviewer` agent. The `Status` line is one of:
 
 - `draft`: under discussion. Don't implement it.
 - `approved`: the user agreed to it. Only the user's explicit yes moves a spec here.
