@@ -138,6 +138,11 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 - Ids are positive whole numbers. Anything else, such as `0` or `abc`, is malformed and returns 400.
 - Tests that compare timestamps control the clock, since two writes can land in the same
   millisecond.
+- `App` holds the list and which note is open, and `NoteEditor` holds the text. Each time a note is
+  opened it gets a new React `key`, so a late response can't reach another note's editor.
+- `client/src/notes-api.ts` makes all client requests. Client tests replace `fetch` with
+  `stubNotesApi()` from `client/src/fake-api.ts`, which can fail or hold a chosen request.
+- Clicking the note that is already open does nothing, so its unsaved text is kept.
 - Confirmations use the browser's built-in `confirm` dialog.
 - Styling is plain CSS, with no UI library.
 
@@ -147,7 +152,7 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
       Needs: nothing. Criteria: the storage side of 1 to 4, 7 and 8.
 - [x] **2. API.** The five routes, validation and error responses, with tests over HTTP.
       Needs: 1. Criteria: 1 to 8.
-- [ ] **3. UI: list and editor.** List, open, create and edit, including the load and save errors,
+- [x] **3. UI: list and editor.** List, open, create and edit, including the load and save errors,
       with tests. Needs: 2. Criteria: 9 (except delete), 10, 13, 14, 15 (except delete), 16.
 - [ ] **4. UI: delete and unsaved changes.** Both confirmations, the delete errors and the browser's
       warning on closing the tab, with tests. Needs: 3. Criteria: 9 (delete), 11, 12, 14,
