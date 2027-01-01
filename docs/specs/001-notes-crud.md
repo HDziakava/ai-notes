@@ -1,6 +1,6 @@
 # 001: Create, edit and delete notes
 
-Status: draft
+Status: approved
 
 ## Problem
 
@@ -145,7 +145,7 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 - [ ] **4. UI: delete and unsaved changes.** Both confirmations, the delete errors and the browser's
       warning on closing the tab, with tests. Needs: 3. Criteria: 9 (delete), 11, 12, 14,
       15 (delete).
-- [ ] **5. Reviewer agent.** A read-only code reviewer in `.claude/agents/`, tried out on an existing
+- [x] **5. Reviewer agent.** A read-only code reviewer in `.claude/agents/`, tried out on an existing
       change. Needs: nothing.
 - [ ] **6. Final check.** Run the full flow in the browser, including by keyboard. Have the reviewer
       agent check the whole feature against all 16 criteria, and fix what it finds. Update
