@@ -12,12 +12,13 @@ import {
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_BODY_LENGTH = 50_000;
+const MAX_QUERY_LENGTH = 200;
 
 export function createNotesRouter(db: DatabaseSync) {
   const router = Router();
 
-  router.get('/', (_req, res) => {
-    res.json(listNotes(db));
+  router.get('/', (req, res) => {
+    res.json(listNotes(db, parseQuery(req.query.q)));
   });
 
   router.get('/:id', (req, res) => {
@@ -55,6 +56,17 @@ function parseId(value: string): number {
     throw new ApiError(400, 'The note id is not valid');
   }
   return id;
+}
+
+function parseQuery(value: unknown): string {
+  if (value === undefined) return '';
+  // A repeated parameter is parsed as an array.
+  if (typeof value !== 'string') throw new ApiError(400, 'Only one search query is allowed');
+  const query = value.trim();
+  if (query.length > MAX_QUERY_LENGTH) {
+    throw new ApiError(400, 'Search is limited to 200 characters');
+  }
+  return query;
 }
 
 function parseNoteInput(value: unknown): NoteInput {

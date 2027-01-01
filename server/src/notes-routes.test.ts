@@ -68,6 +68,67 @@ test('a created note can be fetched and is listed without its body', async () =>
   expect(list.json).toEqual([{ id: note.id, title: 'Kickoff', updatedAt: T1 }]);
 });
 
+function search(query: string) {
+  return send('GET', `?q=${encodeURIComponent(query)}`);
+}
+
+test('search returns the matching notes, newest first and without their bodies', async () => {
+  const first = await create('Kickoff', 'Agenda');
+  vi.setSystemTime(T2);
+  await create('Lunch', 'Agenda');
+  vi.setSystemTime(T3);
+  const last = await create('Agenda', 'for the KICKOFF');
+
+  expect(await search('agenda kick')).toEqual({
+    status: 200,
+    json: [
+      { id: last.id, title: 'Agenda', updatedAt: T3 },
+      { id: first.id, title: 'Kickoff', updatedAt: T1 },
+    ],
+  });
+  expect(await search('missing')).toEqual({ status: 200, json: [] });
+});
+
+test.each(['', '?q', '?q=', '?q=%20%09%0A'])(
+  'a missing or blank query returns all notes: "%s"',
+  async (path) => {
+    const first = await create('first');
+    vi.setSystemTime(T2);
+    const second = await create('second');
+
+    expect(await send('GET', path)).toEqual({
+      status: 200,
+      json: [
+        { id: second.id, title: 'second', updatedAt: T2 },
+        { id: first.id, title: 'first', updatedAt: T1 },
+      ],
+    });
+  },
+);
+
+test.each([
+  ['Latin', 'a'],
+  ['non-Latin', '語'],
+  ['emoji', '👋'],
+])('a query is limited to 200 characters in %s text', async (_name, character) => {
+  const query = character.repeat(200 / character.length);
+  const note = await create('', query);
+
+  // Whitespace at both ends doesn't count.
+  expect(await search(`  ${query}\n`)).toMatchObject({ status: 200, json: [{ id: note.id }] });
+  expect(await search(`${query}a`)).toEqual({
+    status: 400,
+    json: { error: 'Search is limited to 200 characters' },
+  });
+});
+
+test('a repeated query returns 400', async () => {
+  expect(await send('GET', '?q=one&q=two')).toEqual({
+    status: 400,
+    json: { error: 'Only one search query is allowed' },
+  });
+});
+
 test('updating changes the text and updatedAt, and moves the note to the top', async () => {
   const note = await create('old', 'old body');
   vi.setSystemTime(T2);

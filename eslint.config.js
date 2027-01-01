@@ -7,7 +7,7 @@ export default defineConfig(
   globalIgnores(['**/dist/', '**/coverage/']),
   js.configs.recommended,
   {
-    files: ['{client,server}/**/*.{ts,tsx}'],
+    files: ['{client,server,mcp}/**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
