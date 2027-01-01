@@ -129,6 +129,9 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 - `createApp(db)` receives an open database, so tests can pass an in-memory one.
   `server/src/index.ts` opens the real file.
 - All SQL is in `server/src/notes-store.ts`, and the routes are in `server/src/notes-routes.ts`.
+- `openDatabase(path)` in the store creates the file, its directory and the table. The other store
+  functions take the open database first. For an unknown id, `getNote` and `updateNote` return
+  `undefined` and `deleteNote` returns `false`. The store doesn't validate; the routes do.
 - Tests that compare timestamps control the clock, since two writes can land in the same
   millisecond.
 - Confirmations use the browser's built-in `confirm` dialog.
@@ -136,7 +139,7 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 
 ## Tasks
 
-- [ ] **1. Storage.** Notes table and data-access module, with tests.
+- [x] **1. Storage.** Notes table and data-access module, with tests.
       Needs: nothing. Criteria: the storage side of 1 to 4, 7 and 8.
 - [ ] **2. API.** The five routes, validation and error responses, with tests over HTTP.
       Needs: 1. Criteria: 1 to 8.
