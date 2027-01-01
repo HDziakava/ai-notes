@@ -2,9 +2,9 @@ import type { AddressInfo } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
 import { createApp } from './app.ts';
 
-/** Serves the app on a random port, for tests that send real HTTP requests. */
-export async function startTestServer(db: DatabaseSync) {
-  const server = createApp(db).listen(0, '127.0.0.1');
+/** Serves the app on a random port unless one is given, for tests that send real HTTP requests. */
+export async function startTestServer(db: DatabaseSync, port = 0) {
+  const server = createApp(db).listen(port, '127.0.0.1');
   await new Promise<void>((resolve, reject) => {
     server.once('listening', resolve);
     server.once('error', reject);

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ai-notes": {
+      "command": "node",
+      "args": ["mcp/src/index.ts"]
+    }
+  }
+}

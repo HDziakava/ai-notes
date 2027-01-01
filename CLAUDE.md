@@ -5,19 +5,19 @@ A small single-user notes app: create, edit and delete notes, AI actions on a no
 exposes notes to AI agents.
 
 **Status: early.** The server has the notes API (`/api/notes`), stored in SQLite, and
-`GET /api/health`. The client can list, open, create, edit and delete notes. AI actions
-and the MCP server don't exist yet.
+`GET /api/health`. The client can list, open, create, edit and delete notes. The MCP server
+can search, read and create notes. AI actions don't exist yet.
 
 ## Structure
 
 npm workspaces, one root `package.json`. Node 26 (`.nvmrc`).
 
-| Part       | Location  | Stack                     | Status          |
-| ---------- | --------- | ------------------------- | --------------- |
-| Web UI     | `client/` | React, TypeScript, Vite   | notes UI        |
-| API        | `server/` | Node, Express, TypeScript | notes API       |
-| Storage    | `server/` | SQLite (`node:sqlite`)    | notes table     |
-| MCP server | `mcp/`    | TypeScript, MCP SDK       | planned, step 5 |
+| Part       | Location  | Stack                     | Status      |
+| ---------- | --------- | ------------------------- | ----------- |
+| Web UI     | `client/` | React, TypeScript, Vite   | notes UI    |
+| API        | `server/` | Node, Express, TypeScript | notes API   |
+| Storage    | `server/` | SQLite (`node:sqlite`)    | notes table |
+| MCP server | `mcp/`    | TypeScript, MCP SDK       | three tools |
 
 Out of scope: auth, multi-user support, real-time collaboration.
 
@@ -31,7 +31,7 @@ Out of scope: auth, multi-user support, real-time collaboration.
 
 ## Conventions
 
-- Node runs the server's TypeScript directly, with no build step. Relative imports
+- Node runs the TypeScript in `server/` and `mcp/` directly, with no build step. Relative imports
   include the extension (`./app.ts`), and enums and parameter properties aren't allowed.
 - Tests sit next to the code as `*.test.ts(x)`. Server tests send real HTTP requests to
   `createApp()` on a random port.
@@ -40,6 +40,9 @@ Out of scope: auth, multi-user support, real-time collaboration.
 ## Boundaries
 
 - `client/` reaches data only through the HTTP API. It never imports from `server/`.
+- `mcp/` also reaches data only through the HTTP API. Its tests may import from `server/`, to run
+  against the real API, but its other code never does.
+- In `mcp/`, stdout carries the MCP protocol. Log to stderr only.
 - Inside `server/`, SQL lives in one data-access module. Route handlers call it and
   never query the database directly.
 - Only `server/` calls the Claude API. The API key never reaches the browser.

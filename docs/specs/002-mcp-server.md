@@ -132,12 +132,16 @@ makes a new one.
   prints to stdout.
 - The test that runs the `.mcp.json` command only lists tools. Calling one would reach the developer's
   real notes on port 3001.
+- `index.ts` uses the SDK's `serveStdio`, which closes the server when its input ends. Tools pass the
+  SDK's abort signal to `fetch`, so a call in progress doesn't delay the exit.
+- Redirects from the API aren't followed, because one could send a note to another address. They count
+  as an unexpected response.
 
 ## Tasks
 
 - [x] **1. Search in the API.** The `q` parameter and its data-access function, with tests.
       Needs: nothing. Criteria: 1 to 4.
-- [ ] **2. MCP server.** The `mcp/` workspace, the three tools, their errors and `.mcp.json`, with
+- [x] **2. MCP server.** The `mcp/` workspace, the three tools, their errors and `.mcp.json`, with
       tests. Add the setup and the notice about AI providers to the README, and the workspace and
       its boundary to `CLAUDE.md`. Needs: 1. Criteria: 5 to 9.
 - [ ] **3. Final check.** Use all three tools from Claude Code on the real app, run `/review-pr`
