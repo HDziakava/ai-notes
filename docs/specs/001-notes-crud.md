@@ -29,7 +29,8 @@ it succeeds, so leaving the note still asks for confirmation. Delete is disabled
 but refreshing the list fails, the save still counts, and the list shows its own "Retry".
 
 **Late responses.** A response for a note the user has left, whether from loading or saving, never
-changes the note now open.
+changes the note now open. If deleting a note fails after the user has left it, a message names that
+note and stays until another note is opened or started.
 
 **Unsaved changes.** Opening another note or starting a new one with unsaved changes asks for
 confirmation first. Closing or reloading the tab triggers the browser's own warning.

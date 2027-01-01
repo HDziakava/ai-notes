@@ -22,6 +22,8 @@ export function App() {
   const [listFailed, setListFailed] = useState(false);
   const [openNote, setOpenNote] = useState<OpenNote>();
   const [unsaved, setUnsaved] = useState(false);
+  /** The title of a note that the user left before deleting it failed. */
+  const [undeletedTitle, setUndeletedTitle] = useState<string>();
   const lastListRequest = useRef(0);
   const lastKey = useRef(0);
 
@@ -63,12 +65,14 @@ export function App() {
 
   function openNew() {
     if (!mayLeaveNote()) return;
+    setUndeletedTitle(undefined);
     setOpenNote({ key: ++lastKey.current, startedNew: true, id: undefined });
   }
 
   function openStored(id: number) {
     // Opening the note that is already open would throw away its unsaved text.
     if (openNote?.id === id || !mayLeaveNote()) return;
+    setUndeletedTitle(undefined);
     setOpenNote({ key: ++lastKey.current, startedNew: false, id });
   }
 
@@ -89,6 +93,7 @@ export function App() {
     const callbacks: NoteEditorCallbacks = {
       onSaved: (savedId) => handleSaved(key, savedId),
       onDeleted: () => handleDeleted(key),
+      onDeleteFailedAfterLeaving: setUndeletedTitle,
       onMissing: refreshList,
       onUnsavedChange: setUnsaved,
     };
@@ -117,7 +122,12 @@ export function App() {
           !listFailed && <p>Loading notes…</p>
         )}
       </nav>
-      <main>{renderEditor()}</main>
+      <main>
+        {undeletedTitle !== undefined && (
+          <p role="alert">Could not delete "{undeletedTitle}". Please try again.</p>
+        )}
+        {renderEditor()}
+      </main>
     </div>
   );
 }

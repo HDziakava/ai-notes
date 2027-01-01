@@ -1,7 +1,8 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import {
   createNote,
   deleteNote,
+  displayTitle,
   isNotFound,
   ResponseError,
   updateNote,
@@ -13,6 +14,8 @@ import {
 export interface NoteEditorCallbacks {
   onSaved: (id: number) => void;
   onDeleted: () => void;
+  /** Called only if the user has left the note, since the editor can't show the failure then. */
+  onDeleteFailedAfterLeaving: (title: string) => void;
   /** Called when the note turns out to be deleted elsewhere. Must be stable. */
   onMissing: () => void;
   /** Called with false when the editor closes. Must be stable. */
@@ -28,6 +31,7 @@ export function NoteEditor({
   note,
   onSaved,
   onDeleted,
+  onDeleteFailedAfterLeaving,
   onMissing,
   onUnsavedChange,
 }: NoteEditorProps) {
@@ -41,6 +45,7 @@ export function NoteEditor({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string>();
+  const isOpen = useRef(false);
 
   const changed = title !== savedText.title || body !== savedText.body;
   const blank = title.trim() === '' && body.trim() === '';
@@ -51,6 +56,13 @@ export function NoteEditor({
     onUnsavedChange(unsaved);
     return () => onUnsavedChange(false);
   }, [unsaved, onUnsavedChange]);
+
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   async function save() {
     const text = { title, body };
@@ -80,6 +92,10 @@ export function NoteEditor({
     } catch (error) {
       // A note that is already gone counts as deleted.
       if (!isNotFound(error)) {
+        if (!isOpen.current) {
+          onDeleteFailedAfterLeaving(displayTitle(savedText.title));
+          return;
+        }
         setError(errorMessage(error, 'Could not delete the note. Please try again.'));
         setDeleting(false);
         return;

@@ -1,4 +1,4 @@
-import type { NoteSummary } from './notes-api.ts';
+import { displayTitle, type NoteSummary } from './notes-api.ts';
 
 interface NoteListProps {
   notes: NoteSummary[];
@@ -20,7 +20,7 @@ export function NoteList({ notes, openId, onOpen }: NoteListProps) {
             aria-current={note.id === openId ? 'true' : undefined}
             onClick={() => onOpen(note.id)}
           >
-            <span className="note-title">{note.title.trim() === '' ? 'Untitled' : note.title}</span>{' '}
+            <span className="note-title">{displayTitle(note.title)}</span>{' '}
             <time dateTime={note.updatedAt}>{dateFormat.format(new Date(note.updatedAt))}</time>
           </button>
         </li>

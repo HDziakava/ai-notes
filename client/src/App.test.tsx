@@ -502,6 +502,41 @@ test('a late delete response does not close the note now open', async () => {
 });
 
 test.each([
+  ['deleted', 'deleted'],
+  [' ', 'Untitled'],
+])(
+  'a delete that fails after leaving note "%s" says so until the next note',
+  async (title, name) => {
+    const api = stubNotesApi({ title, body: 'text' }, { title: 'open', body: '' });
+    answerConfirmations(true);
+    render(<App />);
+    fireEvent.click(await noteButton(name));
+    await waitFor(() => expect(bodyField().value).toBe('text'));
+    const respond = api.holdNext('DELETE /api/notes/1');
+    click('Delete');
+    await open('open');
+    type(bodyField(), 'typing');
+
+    await deliver(respond, new Response(null, { status: 500 }));
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      `Could not delete "${name}". Please try again.`,
+    );
+    expect(titleField().value).toBe('open');
+    expect(bodyField().value).toBe('typing');
+    expect(listedTitles()).toEqual(['open', name]);
+
+    answerConfirmations(false);
+    click('New note');
+    expect(screen.queryByRole('alert')).not.toBeNull();
+
+    answerConfirmations(true);
+    click('New note');
+    expect(screen.queryByRole('alert')).toBeNull();
+  },
+);
+
+test.each([
   ['opening another note', async () => void fireEvent.click(await noteButton('other')), 'other'],
   ['starting a new note', () => Promise.resolve(click('New note')), ''],
 ])('%s with unsaved changes asks for confirmation', async (_name, leave, nextTitle) => {

@@ -89,3 +89,8 @@ async function readErrorMessage(response: Response): Promise<string | undefined>
     return undefined;
   }
 }
+
+/** The title to show for a note, which may have been saved without one. */
+export function displayTitle(title: string): string {
+  return title.trim() === '' ? 'Untitled' : title;
+}
