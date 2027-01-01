@@ -1,6 +1,6 @@
 # 001: Create, edit and delete notes
 
-Status: approved
+Status: done
 
 ## Problem
 
@@ -29,7 +29,8 @@ it succeeds, so leaving the note still asks for confirmation. Delete is disabled
 but refreshing the list fails, the save still counts, and the list shows its own "Retry".
 
 **Late responses.** A response for a note the user has left, whether from loading or saving, never
-changes the note now open.
+changes the note now open. If deleting a note fails after the user has left it, a message names that
+note. It stays until the user opens or starts another note, or tries that delete again.
 
 **Unsaved changes.** Opening another note or starting a new one with unsaved changes asks for
 confirmation first. Closing or reloading the tab triggers the browser's own warning.
@@ -129,25 +130,42 @@ Decisions that later tasks rely on. Add to this list when a task makes a new one
 - `createApp(db)` receives an open database, so tests can pass an in-memory one.
   `server/src/index.ts` opens the real file.
 - All SQL is in `server/src/notes-store.ts`, and the routes are in `server/src/notes-routes.ts`.
+- `openDatabase(path)` in the store creates the file, its directory and the table. The other store
+  functions take the open database first. For an unknown id, `getNote` and `updateNote` return
+  `undefined` and `deleteNote` returns `false`. The store doesn't validate; the routes do.
+- Routes throw `ApiError(status, message)` from `server/src/api-error.ts`, and `handleError` turns
+  every error into `{ "error": "<message>" }`. The messages are written for the user to read.
+- Accepted limit: an address or method that no route handles, such as `GET /api/unknown`, still gets
+  Express's HTML 404. The client never makes such a request.
+- HTTP tests start the app with `startTestServer(db)` from `server/src/test-server.ts`.
+- Ids are positive whole numbers. Anything else, such as `0` or `abc`, is malformed and returns 400.
 - Tests that compare timestamps control the clock, since two writes can land in the same
   millisecond.
+- `App` holds the list and which note is open, and `NoteEditor` holds the text. Each time a note is
+  opened it gets a new React `key`, so a late response can't reach another note's editor.
+- `client/src/notes-api.ts` makes all client requests. Client tests replace `fetch` with
+  `stubNotesApi()` from `client/src/fake-api.ts`, which can fail or hold a chosen request.
+- Clicking the note that is already open does nothing, so its unsaved text is kept.
+- `NoteEditor` reports unsaved text to `App`, which asks before leaving the note or closing the tab.
+  A running save always counts as unsaved.
+- Loading a note waits for a running save or delete of it, so coming back can't show old text.
 - Confirmations use the browser's built-in `confirm` dialog.
 - Styling is plain CSS, with no UI library.
 
 ## Tasks
 
-- [ ] **1. Storage.** Notes table and data-access module, with tests.
+- [x] **1. Storage.** Notes table and data-access module, with tests.
       Needs: nothing. Criteria: the storage side of 1 to 4, 7 and 8.
-- [ ] **2. API.** The five routes, validation and error responses, with tests over HTTP.
+- [x] **2. API.** The five routes, validation and error responses, with tests over HTTP.
       Needs: 1. Criteria: 1 to 8.
-- [ ] **3. UI: list and editor.** List, open, create and edit, including the load and save errors,
+- [x] **3. UI: list and editor.** List, open, create and edit, including the load and save errors,
       with tests. Needs: 2. Criteria: 9 (except delete), 10, 13, 14, 15 (except delete), 16.
-- [ ] **4. UI: delete and unsaved changes.** Both confirmations, the delete errors and the browser's
+- [x] **4. UI: delete and unsaved changes.** Both confirmations, the delete errors and the browser's
       warning on closing the tab, with tests. Needs: 3. Criteria: 9 (delete), 11, 12, 14,
       15 (delete).
 - [x] **5. Reviewer agent.** A read-only code reviewer in `.claude/agents/`, tried out on an existing
       change. Needs: nothing.
-- [ ] **6. Final check.** Run the full flow in the browser, including by keyboard. Have the reviewer
+- [x] **6. Final check.** Run the full flow in the browser, including by keyboard. Have the reviewer
       agent check the whole feature against all 16 criteria, and fix what it finds. Update
       `CLAUDE.md` and the roadmap, and set the status to `done`. Needs: 1 to 5.
 
