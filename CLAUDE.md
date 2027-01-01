@@ -4,20 +4,38 @@ A small single-user notes app: create, edit and delete notes, AI actions on a no
 (summarize, improve writing) streamed from the Claude API, and an MCP server that
 exposes notes to AI agents.
 
-**Status: no application code yet.** Everything under "Planned" is intent, not fact.
-Check the repo before relying on it, and move items out of "Planned" as they land.
+**Status: scaffold only.** The server has one endpoint (`GET /api/health`) and the
+client shows whether it can reach it. Notes, storage, AI actions and the MCP server
+don't exist yet.
 
-## Planned
+## Structure
 
-| Part | Location | Stack |
-|---|---|---|
-| Web UI | `client/` | React, TypeScript, Vite |
-| API | `server/` | Node, Express, TypeScript, SQLite |
-| MCP server | `mcp/` | TypeScript, MCP SDK |
+npm workspaces, one root `package.json`. Node 26 (`.nvmrc`).
 
-npm workspaces, one root `package.json`.
+| Part       | Location  | Stack                     | Status          |
+| ---------- | --------- | ------------------------- | --------------- |
+| Web UI     | `client/` | React, TypeScript, Vite   | scaffold        |
+| API        | `server/` | Node, Express, TypeScript | scaffold        |
+| Storage    | `server/` | SQLite                    | planned, step 3 |
+| MCP server | `mcp/`    | TypeScript, MCP SDK       | planned, step 5 |
 
 Out of scope: auth, multi-user support, real-time collaboration.
+
+## Commands
+
+- `npm run dev`: client on http://localhost:5173, API on port 3001 (proxied at `/api`)
+- `npm run check`: formatting, lint, types and tests. Run it before calling work done.
+  CI runs the same command.
+- `npm run format`: fix formatting
+- `npm test -- <path>`: run one test file
+
+## Conventions
+
+- Node runs the server's TypeScript directly, with no build step. Relative imports
+  include the extension (`./app.ts`), and enums and parameter properties aren't allowed.
+- Tests sit next to the code as `*.test.ts(x)`. Server tests send real HTTP requests to
+  `createApp()` on a random port.
+- Stay on TypeScript 6.0 until `typescript-eslint` supports 7.
 
 ## Boundaries
 

@@ -5,8 +5,8 @@ something real for it to act on, not before.
 
 ## Steps
 
-1. **Foundation**: `CLAUDE.md`, this roadmap, `.gitignore`.
-2. **Scaffold and checks**: workspaces, a minimal client and server, and one
+1. **Foundation** (done): `CLAUDE.md`, this roadmap, `.gitignore`.
+2. **Scaffold and checks** (done): workspaces, a minimal client and server, and one
    `npm run check` command covering types, lint, formatting and tests. Run it in CI.
    Add project permissions in `.claude/settings.json`.
 3. **Notes CRUD**: write the first feature spec, and keep its shape as the template.
@@ -17,15 +17,15 @@ something real for it to act on, not before.
 
 ## Deferred until there is a reason
 
-| Practice | Add it when |
-|---|---|
-| Skills | The same workflow has been done by hand twice |
-| QA or security agent | The reviewer repeatedly misses that kind of problem |
-| Decision records (ADRs) | A choice has real alternatives and is costly to reverse |
-| Architecture docs | The code no longer fits the summary in `CLAUDE.md` |
-| Automated import-boundary checks | `client/` and `server/` both contain real code |
-| Knip, dependency and secret scanning | CI is running and there are dependencies to scan |
-| Agents triggered by PRs or CI | The reviewer agent is reliable when run by hand |
+| Practice                             | Add it when                                             |
+| ------------------------------------ | ------------------------------------------------------- |
+| Skills                               | The same workflow has been done by hand twice           |
+| QA or security agent                 | The reviewer repeatedly misses that kind of problem     |
+| Decision records (ADRs)              | A choice has real alternatives and is costly to reverse |
+| Architecture docs                    | The code no longer fits the summary in `CLAUDE.md`      |
+| Automated import-boundary checks     | `client/` and `server/` both contain real code          |
+| Knip, dependency and secret scanning | CI is running and there are dependencies to scan        |
+| Agents triggered by PRs or CI        | The reviewer agent is reliable when run by hand         |
 
 ## Not planned
 
