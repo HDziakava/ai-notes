@@ -106,8 +106,10 @@ makes a new one.
 
 - SQLite's `LIKE` ignores case only for English letters. The data-access module instead registers a
   SQL function that compares text in JavaScript, after `normalize('NFC')` and `toUpperCase()`. Lower
-  case doesn't work: a Greek sigma is lowercased differently at the end of a word. It reads every
-  note: about 1 second for 1,000 notes of 50,000 characters, so no index is needed for now.
+  case doesn't work: a Greek sigma is lowercased differently at the end of a word. The text is
+  normalized again at the end, because `toUpperCase()` splits some letters in two, such as `i̇`, the
+  lower case of `İ`. It reads every note: 1 to 2 seconds for 1,000 notes of 50,000 characters, so no
+  index is needed for now.
 - `mcp/` is a new npm workspace, `@ai-notes/mcp`. Node runs its TypeScript directly, as in `server/`.
   The root `package.json`, `eslint.config.js` and `vitest.config.ts` list workspaces by name, so add
   it to all three.
@@ -133,7 +135,7 @@ makes a new one.
 
 ## Tasks
 
-- [ ] **1. Search in the API.** The `q` parameter and its data-access function, with tests.
+- [x] **1. Search in the API.** The `q` parameter and its data-access function, with tests.
       Needs: nothing. Criteria: 1 to 4.
 - [ ] **2. MCP server.** The `mcp/` workspace, the three tools, their errors and `.mcp.json`, with
       tests. Add the setup and the notice about AI providers to the README, and the workspace and

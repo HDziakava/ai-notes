@@ -28,13 +28,33 @@ export function openDatabase(path: string): DatabaseSync {
       updatedAt TEXT NOT NULL
     ) STRICT
   `);
+  // SQLite's own LIKE ignores case only for English letters.
+  db.function('matchesWords', { deterministic: true }, (title, body, words) => {
+    const texts = [toSearchable(String(title)), toSearchable(String(body))];
+    const searched = JSON.parse(String(words)) as string[];
+    return searched.every((word) => texts.some((text) => text.includes(word))) ? 1 : 0;
+  });
   return db;
 }
 
-export function listNotes(db: DatabaseSync): NoteSummary[] {
+/** Lists the notes that contain every word of the query, or all notes if it is blank. */
+export function listNotes(db: DatabaseSync, query = ''): NoteSummary[] {
+  const words = query
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .map(toSearchable);
+  // Without words there is nothing to compare, so the note texts aren't read.
+  const where = words.length > 0 ? 'WHERE matchesWords(title, body, ?)' : '';
   return db
-    .prepare('SELECT id, title, updatedAt FROM notes ORDER BY updatedAt DESC, id DESC')
-    .all() as unknown as NoteSummary[];
+    .prepare(`SELECT id, title, updatedAt FROM notes ${where} ORDER BY updatedAt DESC, id DESC`)
+    .all(...(words.length > 0 ? [JSON.stringify(words)] : [])) as unknown as NoteSummary[];
+}
+
+/** Makes texts that differ only in case, or in how accented letters are stored, equal. */
+function toSearchable(text: string): string {
+  // Upper case, because a Greek sigma is lowercased differently at the end of a word.
+  // It can split an accented letter in two, so the text is normalized again.
+  return text.normalize('NFC').toUpperCase().normalize('NFC');
 }
 
 export function getNote(db: DatabaseSync, id: number): Note | undefined {
